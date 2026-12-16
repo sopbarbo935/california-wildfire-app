@@ -1,112 +1,364 @@
-// Libraries load from a CDN at fixed versions, so the app keeps working when a library changes.
-import * as duckdb from "https://cdn.jsdelivr.net/npm/@duckdb/duckdb-wasm@1.32.0/+esm";
-import * as Plot from "https://cdn.jsdelivr.net/npm/@observablehq/plot@0.6.17/+esm";
 
-const DATA_URL = "https://raw.githubusercontent.com/owid/co2-data/master/owid-co2-data.csv";
+const SOURCE =
+    "https://services2.arcgis.com/Uq9r85Potqm3MfRV/ArcGIS/rest/services/biosds396_fpu/FeatureServer/0/query";
 
-const country = document.querySelector("#country");
-const measure = document.querySelector("#measure");
-const start = document.querySelector("#start");
-const startLabel = document.querySelector("#start-label");
-const chart = document.querySelector("#chart");
-const caption = document.querySelector("#caption");
+const $ = id => document.getElementById(id);
 
-const units = {
-  co2: "million tonnes per year",
-  co2_per_capita: "tonnes per person per year",
-  share_global_co2: "percent of the global total",
-  cumulative_co2: "million tonnes since 1750",
-};
+const startYear = $("start-year");
+const endYear = $("end-year");
+const minAcres = $("min-acres");
+const status = $("status");
 
-let con;
+let fires = [];
+let ready = false;
+let Plot;
+let missing = 0;
 
-async function query(sql) {
-  const result = await con.query(sql);
-  return result.toArray().map((row) => row.toJSON());
+const format = value =>
+    value.toLocaleString("en-US", {
+        maximumFractionDigits: 2
+    });
+
+// Populate the year dropdowns.
+for (let year = 2000; year <= 2024; year++) {
+    startYear.add(new Option(year, year));
+    endYear.add(new Option(year, year));
 }
 
-// Show a message in place of the chart: while loading, when a choice has no data, or when
-// something fails. Never fill the gap with made-up numbers.
-function message(text, { alert = false } = {}) {
-  const p = document.createElement("p");
-  p.id = "status";
-  p.textContent = text;
-  if (alert) p.setAttribute("role", "alert");
-  chart.replaceChildren(p);
+startYear.value = "2000";
+endYear.value = "2024";
+
+// Enable or disable controls during loading.
+function enableControls(enabled) {
+    for (const control of [
+        startYear, endYear, minAcres, $("reset")
+    ]) {
+        control.disabled = !enabled;
+    }
 }
 
-// Start DuckDB in a background worker, the same database we used from ibis in Python, and
-// read the file once.
-async function load() {
-  const bundle = await duckdb.selectBundle(duckdb.getJsDelivrBundles());
-  const workerUrl = URL.createObjectURL(
-    new Blob([`importScripts("${bundle.mainWorker}");`], { type: "text/javascript" })
-  );
-  const db = new duckdb.AsyncDuckDB(new duckdb.VoidLogger(), new Worker(workerUrl));
-  await db.instantiate(bundle.mainModule, bundle.pthreadWorker);
-  con = await db.connect();
+// Retrieve actual wildfire records.
+async function fetchYear(year) {
+    const params = new URLSearchParams({
+        where: `YEAR_ = ${year} AND GIS_ACRES >= 5000`,
+        outFields: "YEAR_,GIS_ACRES,FIRE_NAME",
+        returnGeometry: "false",
+        f: "json"
+    });
 
-  // Rows without an ISO code are regions such as "World" or "Europe".
-  await con.query(`
-    CREATE TABLE emissions AS
-    SELECT country, year::INTEGER AS year, co2, co2_per_capita, share_global_co2, cumulative_co2
-    FROM read_csv('${DATA_URL}')
-    WHERE iso_code IS NOT NULL AND NOT starts_with(iso_code, 'OWID')
-  `);
+    const response = await fetch(
+        `${SOURCE}?${params}`,
+        { signal: AbortSignal.timeout(60000) }
+    );
 
-  const countries = await query("SELECT DISTINCT country FROM emissions ORDER BY country");
-  country.replaceChildren(...countries.map((row) => new Option(row.country, row.country)));
-  country.value = "United States";
+    if (!response.ok) {
+        throw new Error(`HTTP error ${response.status}`);
+    }
+
+    const data = await response.json();
+
+    if (data.error || !Array.isArray(data.features)) {
+        throw new Error(`Invalid data for ${year}`);
+    }
+
+    if (data.exceededTransferLimit) {
+        throw new Error(`Incomplete records for ${year}`);
+    }
+
+    return data.features.map(feature => feature.attributes);
 }
 
-// Each time a control changes, query the data again and redraw the chart.
-async function update() {
-  startLabel.value = start.value;
-  const name = country.value.replaceAll("'", "''");
-  const rows = await query(`
-    SELECT year, ${measure.value} AS value
-    FROM emissions
-    WHERE country = '${name}' AND year >= ${start.value} AND value IS NOT NULL
-    ORDER BY year
-  `);
+// Load the original source directly in the browser.
+async function loadData() {
+    ready = false;
+    fires = [];
+    missing = 0;
 
-  const label = measure.selectedOptions[0].text.toLowerCase();
-  if (rows.length === 0) {
-    message(`There are no data on ${label} for ${country.value} from ${start.value} onward.`);
-    caption.textContent = "Try another country, measure or first year.";
-    return;
-  }
+    enableControls(false);
+    $("retry").hidden = true;
+    $("fire-count").textContent = "—";
+    $("total-acres").textContent = "—";
+    $("chart").replaceChildren();
+    $("fire-table").replaceChildren();
 
-  chart.replaceChildren(
-    Plot.plot({
-      width: chart.clientWidth,
-      height: 360,
-      marginLeft: 60,
-      x: { label: "Year", tickFormat: "d" },
-      y: { label: units[measure.value], grid: true },
-      marks: [Plot.lineY(rows, { x: "year", y: "value", tip: true })],
-    })
-  );
-  caption.textContent = `The line shows ${label} for ${country.value} from ${start.value} onward.`;
+    status.textContent = "Loading wildfire data...";
+
+    try {
+        Plot = await import(
+            "https://esm.sh/@observablehq/plot@0.6.17?bundle"
+        );
+
+        const years = Array.from(
+            { length: 25 },
+            (_, i) => 2000 + i
+        );
+
+        let records = [];
+
+        // Load five years at a time.
+        for (let i = 0; i < years.length; i += 5) {
+            const batch = years.slice(i, i + 5);
+
+            const results = await Promise.all(
+                batch.map(fetchYear)
+            );
+
+            records.push(...results.flat());
+
+            status.textContent =
+                `Loading data: ${Math.min(i + 5, 25)} of 25 years...`;
+        }
+
+        for (const record of records) {
+            if (
+                !record ||
+                record.YEAR_ == null ||
+                record.GIS_ACRES == null ||
+                record.GIS_ACRES === "" ||
+                !Number.isFinite(Number(record.YEAR_)) ||
+                !Number.isFinite(Number(record.GIS_ACRES))
+            ) {
+                missing++;
+                continue;
+            }
+
+            const year = Number(record.YEAR_);
+            const acres = Number(record.GIS_ACRES);
+
+            if (
+                !Number.isInteger(year) ||
+                year < 2000 ||
+                year > 2024 ||
+                acres < 5000
+            ) {
+                missing++;
+                continue;
+            }
+
+            fires.push({
+                year,
+                acres,
+                name: String(record.FIRE_NAME || "").trim()
+                    || "Unknown fire name"
+            });
+        }
+
+        ready = true;
+        enableControls(true);
+        update();
+
+    } catch (error) {
+        console.error(error);
+
+        ready = false;
+        fires = [];
+        enableControls(false);
+
+        status.textContent =
+            "Unable to load wildfire data. Please try again. " +
+            "No substitute data are displayed.";
+
+        $("fire-count").textContent = "—";
+        $("total-acres").textContent = "—";
+        $("chart").replaceChildren();
+        $("fire-table").replaceChildren();
+        $("retry").hidden = false;
+    }
 }
 
-try {
-  await load();
-} catch (error) {
-  message(
-    `The data could not be loaded (${error.message}). Check your connection and reload the page.`,
-    { alert: true }
-  );
-  throw error;
+// Update all results when a filter changes.
+function update() {
+    $("acre-value").textContent =
+        format(Number(minAcres.value));
+
+    if (!ready) return;
+
+    const first = Number(startYear.value);
+    const last = Number(endYear.value);
+    const minimum = Number(minAcres.value);
+
+    const filtered = fires.filter(fire =>
+        fire.year >= first &&
+        fire.year <= last &&
+        fire.acres >= minimum
+    );
+
+    const total = filtered.reduce(
+        (sum, fire) => sum + fire.acres, 0
+    );
+
+    $("fire-count").textContent = format(filtered.length);
+    $("total-acres").textContent = format(total);
+
+    const description =
+        `${first}–${last}, minimum ${format(minimum)} acres.`;
+
+    status.textContent = filtered.length
+        ? `Showing ${format(filtered.length)} fire records: ${description}`
+        : `No matching wildfire records: ${description}`;
+
+    if (missing > 0) {
+        status.textContent +=
+            ` ${missing} invalid or incomplete records excluded.`;
+    }
+
+    drawChart(filtered, first, last);
+    drawTable(filtered);
 }
 
-document.querySelector("#controls").addEventListener("input", update);
+// Create the annual acreage chart.
+function drawChart(filtered, first, last) {
+    const container = $("chart");
+    container.replaceChildren();
 
-// Redraw at the new width once the reader stops resizing the window.
-let resizeTimer;
-window.addEventListener("resize", () => {
-  clearTimeout(resizeTimer);
-  resizeTimer = setTimeout(update, 200);
+    if (filtered.length === 0) {
+        container.textContent =
+            "No matching records. Try changing the filters.";
+        return;
+    }
+
+    const annual = [];
+
+    for (let year = first; year <= last; year++) {
+        const records = filtered.filter(f => f.year === year);
+
+        annual.push({
+            year: String(year),
+            acres: records.reduce(
+                (sum, f) => sum + f.acres, 0
+            )
+        });
+    }
+
+    const width = Math.max(
+        280, Math.floor(container.clientWidth)
+    );
+
+    const chart = Plot.plot({
+        width,
+        height: 350,
+        marginLeft: 85,
+        marginBottom: 65,
+
+    x: {
+    type: "band",
+    label: "Year",
+    tickRotate: -60,
+            ticks: annual
+                .filter((d, i) =>
+                    i % (width < 600 ? 5 : 2) === 0
+                    || i === annual.length - 1
+                )
+                .map(d => d.year)
+        },
+
+        y: {
+            label: "Recorded acreage (acres)",
+            grid: true,
+            tickFormat: "~s"
+        },
+
+        marks: [
+            Plot.barY(annual, {
+                x: "year",
+                y: "acres",
+                fill: "#a54a24",
+                title: d =>
+                    `${d.year}: ${format(d.acres)} acres`
+            }),
+            Plot.ruleY([0])
+        ]
+    });
+
+    chart.setAttribute("role", "img");
+    chart.setAttribute(
+        "aria-label",
+        "Bar chart of annual recorded wildfire acreage"
+    );
+
+    container.append(chart);
+
+    // Text alternative for the chart.
+    const details = document.createElement("details");
+    const summary = document.createElement("summary");
+    summary.textContent = "View annual acreage as text";
+    details.append(summary);
+
+    const list = document.createElement("ul");
+
+    for (const row of annual) {
+        const item = document.createElement("li");
+        item.textContent =
+            `${row.year}: ${format(row.acres)} acres`;
+        list.append(item);
+    }
+
+    details.append(list);
+    container.append(details);
+}
+
+// Create the wildfire records table.
+function drawTable(filtered) {
+    const table = $("fire-table");
+    table.replaceChildren();
+
+    if (filtered.length === 0) {
+        const row = table.insertRow();
+        const cell = row.insertCell();
+        cell.colSpan = 3;
+        cell.textContent = "No matching wildfire records.";
+        return;
+    }
+
+    const sorted = [...filtered].sort(
+        (a, b) => b.year - a.year || b.acres - a.acres
+    );
+
+    for (const fire of sorted) {
+        const row = table.insertRow();
+
+        row.insertCell().textContent = fire.name;
+        row.insertCell().textContent = fire.year;
+        row.insertCell().textContent = format(fire.acres);
+    }
+}
+
+// Respond to changes in the year controls.
+startYear.addEventListener("change", () => {
+    if (Number(startYear.value) > Number(endYear.value)) {
+        endYear.value = startYear.value;
+    }
+
+    update();
 });
 
-await update();
+endYear.addEventListener("change", () => {
+    if (Number(endYear.value) < Number(startYear.value)) {
+        startYear.value = endYear.value;
+    }
+
+    update();
+});
+
+minAcres.addEventListener("input", update);
+
+// Reset all filters.
+$("reset").addEventListener("click", () => {
+    startYear.value = "2000";
+    endYear.value = "2024";
+    minAcres.value = "5000";
+    update();
+});
+
+$("retry").addEventListener("click", loadData);
+
+// Redraw the chart when the screen size changes.
+let resizeTimer;
+
+window.addEventListener("resize", () => {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(update, 200);
+});
+
+// Start the application.
+loadData();

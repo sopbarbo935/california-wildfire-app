@@ -37,29 +37,68 @@ def app(page, url):
     assert errors == []
 
 
+
 def test_chart_draws(app):
-    expect(app.locator("#caption")).to_contain_text("United States")
+    expect(app.locator("#chart svg")).to_be_visible()
+    expect(app.locator("#status")).to_contain_text("fire records")
 
 
-def test_controls_redraw_chart(app):
-    app.select_option("#country", "India")
-    expect(app.locator("#caption")).to_contain_text("India")
+def test_year_filters(app):
+    app.select_option("#start-year", "2000")
+    app.select_option("#end-year", "2000")
+    expect(app.locator("#fire-count")).to_have_text("8")
+    expect(app.locator("#total-acres")).to_have_text("183,771.19")
+
+
+def test_acreage_filter(app):
+    app.select_option("#start-year", "2000")
+    app.select_option("#end-year", "2000")
+    app.locator("#min-acres").fill("50000")
+    expect(app.locator("#fire-count")).to_have_text("2")
+    expect(app.locator("#total-acres")).to_have_text("135,299.76")
+
+
+def test_reset_filters(app):
+    app.select_option("#end-year", "2000")
+    app.locator("#min-acres").fill("50000")
+    app.locator("#reset").click()
+    expect(app.locator("#start-year")).to_have_value("2000")
+    expect(app.locator("#end-year")).to_have_value("2024")
+    expect(app.locator("#min-acres")).to_have_value("5000")
+
+
+def test_empty_results(app):
+    app.select_option("#start-year", "2000")
+    app.select_option("#end-year", "2000")
+    app.locator("#min-acres").fill("100000")
+    expect(app.locator("#fire-count")).to_have_text("0")
+    expect(app.locator("#total-acres")).to_have_text("0")
 
 
 def test_fits_a_phone_screen(app):
     app.set_viewport_size({"width": 390, "height": 844})
-    overflow = app.evaluate("document.documentElement.scrollWidth > window.innerWidth")
+    overflow = app.evaluate(
+        "document.documentElement.scrollWidth > window.innerWidth"
+    )
     assert not overflow
 
 
-def test_says_when_a_choice_has_no_data(app):
-    # Monaco has no emissions data in the Our World in Data file.
-    app.select_option("#country", "Monaco")
-    expect(app.locator("#status")).to_contain_text("no data")
-    expect(app.locator("#chart svg")).to_have_count(0)
+def test_keyboard_controls(app):
+    slider = app.locator("#min-acres")
+    slider.focus()
+    before = slider.input_value()
+    slider.press("ArrowRight")
+    assert slider.input_value() != before
+    app.locator("#reset").focus()
+    app.locator("#reset").press("Enter")
+    expect(slider).to_have_value("5000")
 
 
-def test_says_when_the_data_cannot_load(page, url):
-    page.route("https://raw.githubusercontent.com/**", lambda route: route.abort())
+def test_failed_data_load(page, url):
+    page.route(
+        "https://services2.arcgis.com/**",
+        lambda route: route.abort()
+    )
     page.goto(url)
-    expect(page.get_by_role("alert")).to_contain_text("could not be loaded", timeout=60_000)
+    expect(page.locator("#retry")).to_be_visible(timeout=60000)
+    expect(page.locator("#chart svg")).to_have_count(0)

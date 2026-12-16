@@ -1,67 +1,230 @@
-:root {
-  --text: #1f2328;
-  --muted: #59636e;
-  --background: #ffffff;
-  --accent: #0969da;
-  font-family: system-ui, sans-serif;
-  color: var(--text);
-  background: var(--background);
+
+* {
+    box-sizing: border-box;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --text: #e6edf3;
-    --muted: #9198a1;
-    --background: #0d1117;
-    --accent: #4493f8;
-  }
+:root {
+    font-family: system-ui, -apple-system, sans-serif;
+    color: #26332e;
+    background: #f5f3ee;
+    line-height: 1.6;
 }
 
 body {
-  margin: 0;
-  background: var(--background);
+    margin: 0;
+}
+
+header {
+    background: #233d32;
+    color: white;
+    padding: 55px 24px;
+    text-align: center;
+    border-bottom: 6px solid #bd6536;
+}
+
+header h1 {
+    font-size: clamp(2rem, 5vw, 3.2rem);
+    margin: 10px 0;
+    line-height: 1.2;
+}
+
+header p {
+    margin: 8px 0;
 }
 
 main {
-  max-width: 48rem;
-  margin: 0 auto;
-  padding: 1rem;
+    max-width: 1100px;
+    margin: auto;
+    padding: 24px;
 }
 
-a {
-  color: var(--accent);
+section {
+    background: white;
+    border: 1px solid #deded6;
+    border-radius: 12px;
+    padding: 24px;
+    margin-bottom: 22px;
 }
 
-/* Controls sit side by side on wide screens and stack on a phone. */
-#controls {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 1rem;
+h2 {
+    color: #233d32;
+    margin-top: 0;
+    line-height: 1.3;
 }
 
-#controls label {
-  display: flex;
-  flex-direction: column;
-  gap: 0.25rem;
-  flex: 1 1 12rem;
+.controls {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px;
+    align-items: end;
+}
+
+label {
+    display: block;
+    font-weight: 600;
+    margin-bottom: 8px;
 }
 
 select,
-input {
-  font: inherit;
-  min-height: 2.5rem;
+input,
+button {
+    font: inherit;
 }
 
-figure {
-  margin: 1.5rem 0 0;
+select {
+    width: 100%;
+    padding: 10px;
+    border: 1px solid #78877f;
+    border-radius: 6px;
+    background: white;
+    color: #26332e;
+}
+
+input[type="range"] {
+    width: 100%;
+    accent-color: #a54a24;
+}
+
+output {
+    display: block;
+    font-weight: bold;
+    color: #9a3412;
+}
+
+button {
+    background: #233d32;
+    color: white;
+    border: none;
+    border-radius: 6px;
+    padding: 12px 20px;
+    cursor: pointer;
+}
+
+button:hover {
+    background: #385a49;
+}
+
+button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+:focus-visible {
+    outline: 3px solid #a54a24;
+    outline-offset: 4px;
+}
+
+.stats {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px;
+    background: transparent;
+    border: none;
+    padding: 0;
+}
+
+.stats article {
+    background: white;
+    border: 1px solid #deded6;
+    border-left: 5px solid #bd6536;
+    border-radius: 10px;
+    padding: 24px;
+}
+
+.stats h2 {
+    font-size: 1rem;
+}
+
+.stats p {
+    font-size: clamp(1.5rem, 4vw, 2.5rem);
+    font-weight: bold;
+    color: #9a3412;
+    margin: 8px 0;
+    overflow-wrap: anywhere;
+}
+
+#status {
+    padding: 14px;
+    background: #e8eee9;
+    border-radius: 6px;
+}
+
+#chart {
+    width: 100%;
+    overflow-x: auto;
 }
 
 #chart svg {
-  max-width: 100%;
-  height: auto;
+    display: block;
+    max-width: 100%;
+    height: auto;
 }
 
-figcaption,
-#status {
-  color: var(--muted);
+.table-wrapper {
+    max-height: 420px;
+    overflow: auto;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+caption {
+    text-align: left;
+    margin-bottom: 12px;
+}
+
+th,
+td {
+    text-align: left;
+    padding: 12px;
+    border-bottom: 1px solid #deded6;
+}
+
+th {
+    background: #233d32;
+    color: white;
+    position: sticky;
+    top: 0;
+}
+
+tbody tr:nth-child(even) {
+    background: #f5f3ee;
+}
+
+a {
+    color: #285c45;
+    overflow-wrap: anywhere;
+}
+
+footer {
+    text-align: center;
+    background: #233d32;
+    color: white;
+    padding: 24px;
+}
+
+@media (max-width: 600px) {
+    main {
+        padding: 14px;
+    }
+
+    header {
+        padding: 35px 16px;
+    }
+
+    section {
+        padding: 16px;
+    }
+
+    .controls,
+    .stats {
+        grid-template-columns: 1fr;
+    }
+
+    th,
+    td {
+        padding: 8px;
+    }
 }

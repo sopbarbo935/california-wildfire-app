@@ -1,46 +1,108 @@
-<!doctype html>
+
+<!DOCTYPE html>
 <html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Carbon dioxide emissions</title>
-    <link rel="stylesheet" href="style.css" />
-    <script type="module" src="app.js"></script>
-  </head>
-  <body>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>California Wildfire Explorer</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="icon" href="data:,">
+</head>
+<body>
+    <header>
+        <p>ESPM 157 | Module 4</p>
+        <h1>California Wildfire Explorer</h1>
+        <p>Explore historical wildfire records across California
+           from 2000 to 2024.</p>
+    </header>
+
     <main>
-      <h1>Carbon dioxide emissions</h1>
-      <p>
-        Choose a country and a measure to see how its fossil carbon dioxide
-        emissions have changed. The data come from
-        <a href="https://github.com/owid/co2-data">Our World in Data</a>, the
-        same file we used in the climate module.
-      </p>
+        <section class="intro">
+            <h2>How have large wildfires changed over time?</h2>
+            <p>Choose a year range and minimum fire size to explore
+               recorded wildfire acreage and frequency.</p>
+        </section>
 
-      <form id="controls">
-        <label>
-          Country
-          <select id="country"></select>
-        </label>
-        <label>
-          Measure
-          <select id="measure">
-            <option value="co2">Annual emissions</option>
-            <option value="co2_per_capita">Emissions per person</option>
-            <option value="share_global_co2">Share of global emissions</option>
-            <option value="cumulative_co2">Cumulative emissions</option>
-          </select>
-        </label>
-        <label>
-          First year <output id="start-label"></output>
-          <input id="start" type="range" min="1850" max="2020" step="10" value="1950" />
-        </label>
-      </form>
+        <section class="controls" aria-label="Wildfire filters">
+            <div>
+                <label for="start-year">Start year</label>
+                <select id="start-year"></select>
+            </div>
 
-      <figure>
-        <div id="chart"><p id="status">Loading data…</p></div>
-        <figcaption id="caption"></figcaption>
-      </figure>
+            <div>
+                <label for="end-year">End year</label>
+                <select id="end-year"></select>
+            </div>
+
+            <div>
+                <label for="min-acres">Minimum fire size (acres)</label>
+                <input type="range" id="min-acres"
+                       min="5000" max="100000"
+                       step="5000" value="5000">
+                <output id="acre-value" for="min-acres">5,000</output>
+            </div>
+
+            <button id="reset">Reset filters</button>
+        </section>
+
+        <p id="status" role="status" aria-live="polite">
+            Loading wildfire data...
+        </p>
+
+        <button id="retry" hidden>Retry loading data</button>
+
+        <section class="stats" aria-label="Summary statistics">
+            <article>
+                <h2>Fire records</h2>
+                <p id="fire-count">—</p>
+            </article>
+
+            <article>
+                <h2>Total recorded acres</h2>
+                <p id="total-acres">—</p>
+            </article>
+        </section>
+
+        <section>
+            <h2>Annual recorded wildfire acreage</h2>
+            <div id="chart"></div>
+        </section>
+
+        <section>
+            <h2>Wildfire records</h2>
+            <div class="table-wrapper">
+                <table>
+                    <caption>Records matching the selected filters</caption>
+                    <thead>
+                        <tr>
+                            <th scope="col">Fire name</th>
+                            <th scope="col">Year</th>
+                            <th scope="col">Acres</th>
+                        </tr>
+                    </thead>
+                    <tbody id="fire-table"></tbody>
+                </table>
+            </div>
+        </section>
+
+        <section>
+            <h2>About the data</h2>
+            <p>Data come from CAL FIRE FRAP historical wildfire
+               perimeter records. This application includes records
+               of at least 5,000 acres from 2000 through 2024.</p>
+            <p>Historical records may be incomplete or overlap.
+               Total recorded acreage does not necessarily represent
+               unique acres burned.</p>
+            <a href="https://lab.data.ca.gov/dataset/california-historical-fire-perimeters">
+                Original wildfire data source
+            </a>
+        </section>
     </main>
-  </body>
+
+    <footer>
+        <p>Created for UC Berkeley ESPM 157 — Module 4.</p>
+    </footer>
+
+    <script type="module" src="app.js"></script>
+</body>
 </html>
