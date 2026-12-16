@@ -64,3 +64,23 @@ All eight tests passed locally. One nonfatal pytest deprecation warning was repo
 ## Deployment
 
 The application is designed for deployment through GitHub Pages. GitHub Actions provides automated testing and website publishing.
+## Software and Data Licensing
+
+I selected the MIT License for my application code because
+it allows others to reuse, modify, and distribute the software.
+
+The CAL FIRE historical fire perimeter dataset is publicly
+available under a Creative Commons Attribution license.
+The application credits CAL FIRE as the original data source.
+
+The application filters and summarizes the original records.
+It retrieves data directly from the public ArcGIS API rather
+than hosting a separate copy of the dataset.
+
+The MIT License applies to my application code, not the
+original wildfire dataset.
+
+Data licensing and metadata:
+https://data.ca.gov/@cal-fire/california-fire-perimeters-all
+
+https://filelib.wildlife.ca.gov/public/BDB/GIS/BIOS/metadata/DS0396.html
