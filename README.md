@@ -1,136 +1,91 @@
-# 🤖 Applications Module
+# 🔥 California Wildfire Explorer
 
 [![App check](../../actions/workflows/check.yml/badge.svg)](../../actions/workflows/check.yml)
 
+ESPM 157 | Module 4: Applications
+
 ## Team Members
 
-🦸
-🦹
+Sophia Barbosa
 
-<!-- Replace with a link to your published app. -->
-🌐 App: <https://espm-157.github.io/app-template/>
+## Published Application
 
-## 🎓 Learning Objectives
+🌐 App: https://sopbarbo935.github.io/california-wildfire-app/
 
-🎛️ Reactive design: controls, state, and what happens when a reader changes something  
-🖥️ Where code runs: in the reader's browser or on a server, and what each one costs  
-📦 Dependencies: what each library does and where it comes from  
-✅ Continuous integration that tests an app in a real browser  
-🚀 Shipping: continuous deployment to GitHub Pages  
-⚖️ Open source licenses for code and for data  
-📱 Layout that works on a phone, and accessibility  
+## Project Overview
 
-## 📖 Content Overview
+This application builds on my final project about California wildfires from 2000 to 2024. I wanted to turn my previous wildfire analysis into an interactive website that allows users to explore the data themselves.
 
-[💯 Assignment rubric](rubric.md)  
-[📝 Design document](design.md)  
+## Research Question
 
-In modules 1 to 3 you answered questions in notebooks. A notebook works for the person who
-runs it. An app lets anyone with a link ask their own version of the question: pick a
-country, a city, a species or a threshold, and see the answer change.
+How have the frequency and recorded acreage of large California wildfires changed between 2000 and 2024?
 
-In this module you take an analysis from one of the earlier modules and turn it into an
-interactive app that a reader outside the class could use. You are in charge of the parts
-that the earlier modules set up for you: dependencies, tests, deployment and the license.
+## Application Features
 
-The starter app in [`web/`](web/) is deliberately small. It reads the Our World in Data
-CO₂ file from the climate module with DuckDB, offers two dropdowns and a slider, and draws
-a line chart with Observable Plot. Replace it with your own.
+- Select a starting and ending year.
+- Adjust the minimum wildfire size.
+- View the number of recorded wildfires.
+- View total recorded wildfire acreage.
+- Explore an interactive annual acreage chart.
+- View individual wildfire records.
+- Reset filters to their original settings.
 
-### Streamlit and client-side apps
+## Data Source
 
-In past years this module used [Streamlit](https://streamlit.io/), and the
-[previous template](https://github.com/espm-157/app-python-template) is still a good
-illustration of the idea: each widget call such as `st.selectbox` draws a control and
-returns its value, and Streamlit re-runs the whole script whenever a reader touches one.
-That model needs a Python server that is always running, which has to be hosted, kept
-awake and paid for.
+The application uses historical California fire perimeter records from CAL FIRE through an ArcGIS REST API.
 
-This year we build the same kind of app to run entirely in the reader's browser. GitHub
-Pages serves the files and the browser does the computing, so there is no server to run,
-and the app keeps working for as long as the files are online. The tools are the ones we
-already know:
+The analysis includes recorded fires of at least 5,000 acres between 2000 and 2024. Recorded acreage may include overlapping fire perimeters and does not necessarily represent unique land burned.
 
-| In the notebooks | In the browser |
-|---|---|
-| `ibis` on DuckDB | [DuckDB-WASM](https://duckdb.org/docs/api/wasm/overview), the same SQL on the same files |
-| `plotnine` | [Observable Plot](https://observablehq.com/plot/), the same grammar of graphics |
-| `leafmap.maplibregl` | [MapLibre GL JS](https://maplibre.org/maplibre-gl-js/docs/), the library underneath leafmap |
-| `st.selectbox`, `st.slider` | HTML `<select>` and `<input>`, or [Observable Inputs](https://observablehq.com/framework/inputs/) |
+## Technologies
 
-The starter app is written in JavaScript, and your coding agent can write JavaScript as
-well as Python. Your job is to decide what the app should do, check that it does it, and
-explain your choices. The browser's developer tools (the console and the network tab) are
-where you see errors and what data the app loads.
+- HTML
+- CSS
+- JavaScript
+- Observable Plot 0.6.17
+- ArcGIS REST API
+- GitHub Pages
+- GitHub Actions
+- Pytest and Playwright
 
-### Kinds of apps
+The application runs directly in the user's browser without requiring a separate application server.
 
-An app does not have to be a dashboard. A few kinds that fit this module:
+## Testing
 
-- **Data explorer.** Pick a country, a measure or a year range and see the chart change, like
-  the starter app.
-- **Map explorer.** Pick a place or a layer and see what the data say there, building on the
-  spatial module.
-- **What-if calculator.** The controls set the inputs to a calculation rather than a filter:
-  if emissions follow this path, when is the remaining carbon budget used up?
-- **Model explorer.** Sliders set the parameters of a population, fisheries or disease model,
-  and the app draws what the model predicts.
-- **Look up your own place.** Enter a city or a zip code and see how it compares with
-  everywhere else.
-- **Guess, then reveal.** The reader draws or guesses a trend before the app shows the real
-  data.
+Eight automated browser tests check chart rendering, year filtering, acreage filtering, reset functionality, empty results, mobile layout, keyboard accessibility, and failed data loading.
 
-A game-like app can work too, such as managing a fishery over twenty years, as long as it runs
-on real data or a model that you check against your Python version from the earlier module.
+All eight tests passed locally.
 
-### Readings
+## Running the Application
 
-The course website has three pages for this module:
+To preview the application:
 
-- [HTML, CSS and JavaScript](https://espm-157.carlboettiger.info/apps-web-basics): what each
-  of the three files in `web/` does and how they fit together.
-- [Frameworks and examples](https://espm-157.carlboettiger.info/apps-examples): published apps on
-  the themes of modules 1 to 3, and the chart, map and layout libraries they are built with.
-- [Open source licenses](https://espm-157.carlboettiger.info/apps-licenses): permissive and
-  copyleft licenses, the `LICENSE` file, and the licenses of the data we use.
-
-### Paths
-
-Most teams will build path 1. The others cover the same objectives in a different form.
-
-1. **Web app.** A responsive app published from `web/` to GitHub Pages.
-2. **Installable app.** The web app plus a manifest and a service worker, so that it can be
-   installed to a phone's home screen and works offline (a progressive web app).
-3. **Command-line tool.** A Python package that others can install with `pip`, published
-   with a version number and a changelog.
-
-## What to hand in
-
-- Your app, with tests in `tests/` that pass on GitHub Actions.
-- [`design.md`](design.md), filled in.
-- A `LICENSE` file. This template has none on purpose; choosing one is part of the
-  assignment. See [Open source licenses](https://espm-157.carlboettiger.info/apps-licenses).
-- An updated README with a link to your app and a short statement on AI use.
-
-## Setup
-
-To preview the app from the JupyterHub, run `make serve` in a terminal and open the link it
-prints. Stop it with Ctrl-C.
-
-To run the tests, install the packages in `requirements.txt` and a headless browser once:
-
+```bash
+make serve
 ```
+
+To install dependencies and run tests:
+
+```bash
 pip install -r requirements.txt
-playwright install --only-shell chromium
+python -m playwright install --with-deps --only-shell chromium
 make test
 ```
 
-GitHub Actions runs two workflows on every push. The app check runs the tests in a headless
-browser. The site workflow publishes the `web/` folder to GitHub Pages.
+## AI Disclosure
 
-Anything in a client-side app is public, including any key or token in its code. Never put
-one in `web/`. A GitHub Pages site is public even when its repository is private.
+I used ChatGPT to assist with developing the HTML, CSS, JavaScript, automated tests, debugging, and project documentation. I ran the application, checked the interactive controls, compared results against a Python data query, and ran the automated tests.
 
-## Links
+## Project Documentation
 
-[🌐 Course Website](https://espm-157.carlboettiger.info/)
+- [Design document](design.md)
+- [Assignment rubric](rubric.md)
+- [AI disclosure](DISCLOSURE.md)
+
+## Original Final Project
+
+- Repository: https://github.com/sopbarbo935/espm157-final-project
+- Website: https://sopbarbo935.github.io/espm157-final-project/
+
+## Course Website
+
+https://espm-157.carlboettiger.info/
