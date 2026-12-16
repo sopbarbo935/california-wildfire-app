@@ -21,7 +21,7 @@ jobs:
   test:
     name: test the app in a browser
     runs-on: ${{ (github.repository_owner == 'espm-157' && github.event.repository.private) && 'arc-runner-espm157' || 'ubuntu-latest' }}
-    container: mcr.microsoft.com/playwright/python:v1.65.2-noble
+    container: mcr.microsoft.com/playwright/python:v1.66.0-noble
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
